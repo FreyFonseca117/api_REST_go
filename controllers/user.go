@@ -4,86 +4,121 @@ import (
 	"api_rest_go/database"
 	"api_rest_go/models"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
 
 // GET /users
 func GetUsers(c *gin.Context) {
-	rows, err := database.DB.Query("SELECT id, first_name, last_name, age, email FROM users")
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	var users []models.User
+
+	result := database.DB.Find(&users)
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": result.Error.Error()})
 		return
 	}
-	defer rows.Close()
 
-	var users []models.User
-	for rows.Next() {
-		var u models.User
-		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Age, &u.Email)
-		users = append(users, u)
-	}
 	c.JSON(http.StatusOK, users)
 }
 
 // GET /users/:id
 func GetUser(c *gin.Context) {
 	id := c.Param("id")
-	var u models.User
-	err := database.DB.QueryRow("SELECT id, first_name, last_name, age, email FROM users WHERE id=?", id).Scan(
-		&u.ID, &u.FirstName, &u.LastName, &u.Age, &u.Email,
-	)
+	var user models.User
+
+	// Convertir string a uint
+	userID, err := strconv.ParseUint(id, 10, 32)
 	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	result := database.DB.First(&user, userID)
+	if result.Error != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "User not found"})
 		return
 	}
-	c.JSON(http.StatusOK, u)
+
+	c.JSON(http.StatusOK, user)
 }
 
 // POST /users
 func CreateUser(c *gin.Context) {
 	var newUser models.User
+
 	if err := c.ShouldBindJSON(&newUser); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	_, err := database.DB.Exec(
-		"INSERT INTO users (id, first_name, last_name, age, email) VALUES (?, ?, ?, ?, ?)",
-		newUser.ID, newUser.FirstName, newUser.LastName, newUser.Age, newUser.Email,
-	)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+
+	result := database.DB.Create(&newUser)
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": result.Error.Error()})
 		return
 	}
+
 	c.JSON(http.StatusCreated, newUser)
 }
 
 // PUT /users/:id
 func UpdateUser(c *gin.Context) {
 	id := c.Param("id")
-	var updatedUser models.User
-	if err := c.ShouldBindJSON(&updatedUser); err != nil {
+	var user models.User
+
+	// Convertir string a uint
+	userID, err := strconv.ParseUint(id, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
+	// Verificar si el usuario existe
+	if err := database.DB.First(&user, userID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"message": "User not found"})
+		return
+	}
+
+	// Bind del JSON actualizado
+	if err := c.ShouldBindJSON(&user); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	_, err := database.DB.Exec(
-		"UPDATE users SET first_name=?, last_name=?, age=?, email=? WHERE id=?",
-		updatedUser.FirstName, updatedUser.LastName, updatedUser.Age, updatedUser.Email, id,
-	)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+
+	// Actualizar el usuario
+	result := database.DB.Save(&user)
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": result.Error.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, updatedUser)
+
+	c.JSON(http.StatusOK, user)
 }
 
 // DELETE /users/:id
 func DeleteUser(c *gin.Context) {
 	id := c.Param("id")
-	_, err := database.DB.Exec("DELETE FROM users WHERE id=?", id)
+	var user models.User
+
+	// Convertir string a uint
+	userID, err := strconv.ParseUint(id, 10, 32)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "User deleted"})
+
+	// Verificar si el usuario existe
+	if err := database.DB.First(&user, userID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"message": "User not found"})
+		return
+	}
+
+	// Eliminar el usuario (soft delete con GORM)
+	result := database.DB.Delete(&user)
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": result.Error.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "User deleted successfully"})
 }

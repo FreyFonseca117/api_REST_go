@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"api_rest_go/controllers"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -14,26 +15,9 @@ func SetupRoutes(router *gin.Engine) {
 	})
 
 	// Rutas de usuarios
-	router.GET("/users", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"message": "Get all users"})
-	})
-
-	router.GET("/users/:id", func(c *gin.Context) {
-		id := c.Param("id")
-		c.JSON(http.StatusOK, gin.H{"message": "Get user by ID", "id": id})
-	})
-
-	router.POST("/users", func(c *gin.Context) {
-		c.JSON(http.StatusCreated, gin.H{"message": "Create user"})
-	})
-
-	router.PUT("/users/:id", func(c *gin.Context) {
-		id := c.Param("id")
-		c.JSON(http.StatusOK, gin.H{"message": "Update user", "id": id})
-	})
-
-	router.DELETE("/users/:id", func(c *gin.Context) {
-		id := c.Param("id")
-		c.JSON(http.StatusOK, gin.H{"message": "Delete user", "id": id})
-	})
+	router.GET("/users", controllers.GetUsers)
+	router.GET("/users/:id", controllers.GetUser)
+	router.POST("/users", controllers.CreateUser)
+	router.PUT("/users/:id", controllers.UpdateUser)
+	router.DELETE("/users/:id", controllers.DeleteUser)
 }

@@ -1,39 +1,42 @@
 # Binarios compilados
-api
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
 
-# Archivos de test
+# Archivos de Go
 *.test
 *.out
-
-# Archivos de cobertura
-*.cover
-
-# Archivos de Go
-*.o
-*.a
-
-# Directorios de dependencias
-vendor/
+go.work
 
 # Archivos de configuración local
 .env
 .env.local
+.env.production
 
-# Archivos de IDE
+# Logs
+*.log
+
+# Archivos temporales
+*.tmp
+*.temp
+
+# IDE y editores
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# Archivos del sistema
+# Sistema operativo
 .DS_Store
 Thumbs.db
 
-# Logs
-*.log
+# Base de datos
+*.db
+*.sqlite
+
+# Archivos de backup
+*.bak
+*.backup
